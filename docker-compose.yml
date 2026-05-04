@@ -1,0 +1,40 @@
+# docker-compose.yml — Hanomi AI RabbitMQ stack
+#
+# Bring up:   docker compose up -d
+# Tear down:  docker compose down
+# Logs:       docker compose logs -f rabbitmq
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    hostname: hanomi-rabbit          # stable hostname so node name is deterministic
+    restart: unless-stopped          # auto-restart on crash; not on explicit 'stop'
+
+    ports:
+      - "5672:5672"                  # AMQP (worker + simulator)
+      - "15672:15672"                # Management UI (http://localhost:15672)
+
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      # Enable the management plugin (already included in the -management image)
+      RABBITMQ_PLUGINS_DIR: /plugins
+
+    volumes:
+      # Persist queue definitions and messages across container restarts.
+      # Without this volume a 'docker compose down' would lose all queued messages.
+      - rabbitmq_data:/var/lib/rabbitmq/mnesia
+
+    healthcheck:
+      # rabbitmq-diagnostics ping is the official lightweight liveness check.
+      # It verifies the Erlang VM and the core application are responsive.
+      test: ["CMD", "rabbitmq-diagnostics", "ping", "-q"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 20s              # give the broker time to initialise before first check
+
+volumes:
+  rabbitmq_data:
+    driver: local

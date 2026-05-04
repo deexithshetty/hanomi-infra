@@ -1,0 +1,8 @@
+# Hanomi AI Worker — Python dependencies
+# Install with: pip install -r requirements.txt
+
+# AMQP client library — used by worker.py and simulator.py
+pika==1.3.2
+
+# System metrics (CPU utilisation) — used by worker.py for throttling
+psutil==6.1.1
